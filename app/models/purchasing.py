@@ -12,11 +12,23 @@ from app.models.base import TimestampMixin
 
 
 class Vendor(TimestampMixin, db.Model):
+    """Curated vendor directory, normalized from the R365 Company mirror.
+
+    Identity/name data comes from the mirror sync (external_ref upsert);
+    contact and rep fields are Luke-supplied and stay None until he fills
+    them — the directory UI flags those gaps rather than rendering blanks.
+    """
+
     __tablename__ = "vendors"
 
     id: Mapped[uuid.UUID] = mapped_column(sa.Uuid, primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(sa.String(200), unique=True, nullable=False)
     external_ref: Mapped[str | None] = mapped_column(sa.String(64), unique=True)
+    phone: Mapped[str | None] = mapped_column(sa.String(40))
+    email: Mapped[str | None] = mapped_column(sa.String(200))
+    address: Mapped[str | None] = mapped_column(sa.String(500))
+    rep_name: Mapped[str | None] = mapped_column(sa.String(200))
+    rep_contact: Mapped[str | None] = mapped_column(sa.String(200))
 
 
 class Invoice(TimestampMixin, db.Model):

@@ -364,6 +364,20 @@ def register_cli(app) -> None:
         for reason in result.skipped_transactions:
             click.echo(f"  skipped: {reason}")
 
+    @app.cli.command("r365-sync-vendors")
+    def r365_sync_vendors() -> None:
+        """Sync the curated Vendor directory from the R365 Company mirror.
+
+        Upserts one Vendor per mirrored company by external_ref (the R365
+        company GUID). Contact and rep fields are Luke-supplied and are
+        never touched by this sync — the directory page flags them as
+        pending until he fills them in.
+        """
+        from app.r365 import sync_vendors_from_mirror
+
+        result = sync_vendors_from_mirror(db.session)
+        click.echo(f"Vendors created={result.created} updated={result.updated}")
+
     # ------------------------------------------------------------------
     # OpenTable reservation covers (feature-gated)
     # ------------------------------------------------------------------
