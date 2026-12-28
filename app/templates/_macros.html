@@ -246,3 +246,36 @@
   {{ period_stats_card("Last full week", fmt_date(data.week_stats.start) ~ " – " ~ fmt_date(data.week_stats.end) ~ " · vs prior week", data.week_stats) }}
 </section>
 {% endmacro %}
+
+{% macro insights_panel(data) %}
+{% set panel = data.insights.panel if data.insights else none %}
+{% if panel %}
+<div class="card chart-card">
+  <div class="card-head">
+    <h2 class="card-title">Insights</h2>
+    <span class="text-xs text-muted">same alerts as the morning digest · {{ fmt_date(panel.business_date) }}</span>
+  </div>
+  {% if panel.alerts %}
+  <ul class="insight-list">
+    {% for alert in panel.alerts %}
+    <li class="insight-row insight-{{ alert.kind }}">
+      <span class="badge badge-warning">{{ alert.display_label }}</span>
+      <span class="insight-message">{{ alert.message }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty-state">
+    <p><strong>All clear — no anomalies flagged.</strong></p>
+    <p class="text-muted">
+      Sales swings, pour variance, price changes, and low inventory are checked
+      nightly against the same thresholds as the morning digest
+      {% if not panel.cost_data_present %}; variance, price, and inventory checks
+      activate once cost data lands{% endif %}.
+    </p>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+

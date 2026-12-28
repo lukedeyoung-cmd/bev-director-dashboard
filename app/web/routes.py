@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import timedelta
+from decimal import Decimal
 
 import sqlalchemy as sa
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
@@ -21,7 +22,9 @@ from app.analytics import (
     venue_rankings,
 )
 from app.analytics.charts import line_chart, mix_bar
+from app.analytics.insights import build_insights
 from app.analytics.periods import Period
+from app.digest.builder import AlertThresholds
 from app.extensions import db
 from app.models.venue import Venue
 
@@ -100,6 +103,21 @@ def _opentable_state(venue_ids: list[uuid.UUID], period) -> dict:
     return {"enabled": enabled, "summary": summary}
 
 
+def _insights_state(venue_ids: list[uuid.UUID]) -> dict:
+    """Insights panel data via the digest's shared alert functions.
+
+    Thresholds come from the same config keys the email digest reads, so the
+    web panel and the email agree on what fired — one source of truth.
+    """
+    thresholds = AlertThresholds(
+        swing_pct=float(current_app.config.get("DIGEST_SWING_PCT", 40.0)),
+        swing_floor=Decimal(str(current_app.config.get("DIGEST_SWING_FLOOR", "200"))),
+        variance_pct=float(current_app.config.get("DIGEST_VARIANCE_PCT", 10.0)),
+        price_pct=float(current_app.config.get("DIGEST_PRICE_PCT", 10.0)),
+    )
+    return {"panel": build_insights(db.session, venue_ids, thresholds)}
+
+
 def _build_scope(
     venue_ids: list[uuid.UUID], days: int, *, range_links: list | None
 ) -> dict:
@@ -111,6 +129,7 @@ def _build_scope(
             "days": days,
             "range_links": range_links,
             "opentable": _opentable_state(venue_ids, None),
+            "insights": {"panel": None},
         }
 
     session = db.session
@@ -150,4 +169,5 @@ def _build_scope(
         "day_stats": day_stats,
         "week_stats": week_stats,
         "opentable": _opentable_state(venue_ids, window.current),
+        "insights": _insights_state(venue_ids),
     }

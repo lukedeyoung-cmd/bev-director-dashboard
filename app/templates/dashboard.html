@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import fmt_date, range_pills, kpi_cards, mix_card, trend_card, rankings_table, mover_list, discount_table, venue_tabs, day_week_cards, covers_panel %}
+{% from "_macros.html" import fmt_date, range_pills, kpi_cards, mix_card, trend_card, rankings_table, mover_list, discount_table, venue_tabs, day_week_cards, covers_panel, insights_panel %}
 {% block title %}Group overview{% endblock %}
 {% block content %}
 <div class="page-head dash-head">
@@ -44,6 +44,10 @@
 <section class="section">
   <h2 class="section-title">Venue ranking</h2>
   {{ rankings_table(data.rankings) }}
+</section>
+
+<section class="section">
+  {{ insights_panel(data) }}
 </section>
 
 <section class="section dash-grid-3">

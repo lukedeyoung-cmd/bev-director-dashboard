@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import fmt_date, range_pills, kpi_cards, mix_card, trend_card, mover_list, discount_table, venue_tabs, day_week_cards, covers_panel %}
+{% from "_macros.html" import fmt_date, range_pills, kpi_cards, mix_card, trend_card, mover_list, discount_table, venue_tabs, day_week_cards, covers_panel, insights_panel %}
 {% block title %}{{ venue.name }}{% endblock %}
 {% block content %}
 <div class="page-head dash-head">
@@ -45,6 +45,10 @@
 <section class="section dash-grid">
   {{ trend_card(data) }}
   {{ mix_card(data) }}
+</section>
+
+<section class="section">
+  {{ insights_panel(data) }}
 </section>
 
 <section class="section dash-grid-3">
