@@ -16,16 +16,19 @@ from app.r365.ingest import (
     sync_transactions_month,
 )
 from app.r365.normalize import NormalizeResult, normalize_invoices
+from app.r365.vendor_sync import VendorSyncResult, sync_vendors_from_mirror
 
 __all__ = [
     "NormalizeResult",
     "R365APIError",
     "R365AuthError",
     "R365ODataClient",
+    "VendorSyncResult",
     "backfill_history",
     "normalize_invoices",
     "sync_incremental",
     "sync_reference",
     "sync_transaction_details_window",
     "sync_transactions_month",
+    "sync_vendors_from_mirror",
 ]

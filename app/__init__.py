@@ -26,11 +26,13 @@ def create_app(config_class: type = Config) -> Flask:
     from app.web.mapping_routes import mapping_bp
     from app.web.requisition_routes import requisition_bp
     from app.web.routes import web_bp
+    from app.web.vendor_routes import vendor_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(web_bp)
     app.register_blueprint(mapping_bp)
     app.register_blueprint(requisition_bp)
+    app.register_blueprint(vendor_bp)
     app.register_blueprint(api_bp, url_prefix="/api")
     web_filters.register_filters(app)
     register_cli(app)

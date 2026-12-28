@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Vendors{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Vendors</h1>
+    <p class="text-muted">Every vendor in the R365 books · contact details pending from Luke</p>
+  </div>
+</div>
+
+<section class="section">
+  <div class="card">
+    {% if vendors %}
+    <table class="table">
+      <thead>
+        <tr><th>Vendor</th><th>Phone</th><th>Email</th><th>Address</th><th>Rep</th><th>Rep contact</th></tr>
+      </thead>
+      <tbody>
+        {% for vendor in vendors %}
+        <tr>
+          <td><strong>{{ vendor.name }}</strong></td>
+          <td>
+            {% if vendor.phone %}{{ vendor.phone }}
+            {% else %}<span class="badge badge-warning">pending</span>{% endif %}
+          </td>
+          <td>
+            {% if vendor.email %}{{ vendor.email }}
+            {% else %}<span class="badge badge-warning">pending</span>{% endif %}
+          </td>
+          <td>
+            {% if vendor.address %}{{ vendor.address }}
+            {% else %}<span class="badge badge-warning">pending</span>{% endif %}
+          </td>
+          <td>
+            {% if vendor.rep_name %}{{ vendor.rep_name }}
+            {% else %}<span class="badge badge-warning">pending</span>{% endif %}
+          </td>
+          <td>
+            {% if vendor.rep_contact %}{{ vendor.rep_contact }}
+            {% else %}<span class="badge badge-warning">pending</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% set gap_rows = vendors | selectattr('missing_fields') | list %}
+    {% if gap_rows %}
+    <p class="text-muted" style="margin-top: 12px;">
+      <span class="badge badge-warning">pending</span> cells are gaps waiting on Luke's vendor list —
+      the R365 mirror supplies names only. Send the contacts and they drop in without rework.
+    </p>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+      <p><strong>No vendors yet.</strong></p>
+      <p class="text-muted">Run <code>flask --app wsgi:app r365-sync-vendors</code> to build the directory
+      from the R365 Company mirror — contact details follow from Luke's vendor list.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
