@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Requisitions{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Requisitions</h1>
+    <p class="text-muted">Cross-location purchase drafts · priced from the latest R365 invoices</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('requisition.new_requisition') }}">New requisition</a>
+</div>
+
+<section class="section">
+  <div class="card">
+    {% if requisitions %}
+    <table class="table">
+      <thead>
+        <tr><th>Requisition</th><th>Status</th><th>Lines</th><th>Total</th><th>Created</th></tr>
+      </thead>
+      <tbody>
+        {% for requisition in requisitions %}
+        <tr>
+          <td><a href="{{ url_for('requisition.detail', requisition_id=requisition.id) }}">{{ requisition.title }}</a></td>
+          <td><span class="badge {{ 'badge-warning' if requisition.status == 'draft' else 'badge-success' }}">{{ requisition.status }}</span></td>
+          <td>{{ requisition.line_count }}</td>
+          <td>{{ requisition.total|money_cents }}</td>
+          <td>{{ requisition.created_at or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <p><strong>No requisitions yet.</strong></p>
+      <p class="text-muted">Create one to compile what the group needs across venues — lines are priced from the latest R365 invoice history.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
