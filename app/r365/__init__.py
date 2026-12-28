@@ -15,12 +15,15 @@ from app.r365.ingest import (
     sync_transaction_details_window,
     sync_transactions_month,
 )
+from app.r365.normalize import NormalizeResult, normalize_invoices
 
 __all__ = [
+    "NormalizeResult",
     "R365APIError",
     "R365AuthError",
     "R365ODataClient",
     "backfill_history",
+    "normalize_invoices",
     "sync_incremental",
     "sync_reference",
     "sync_transaction_details_window",

@@ -19,6 +19,10 @@ class Venue(TimestampMixin, db.Model):
     # POS system identifier for this location (e.g. Toast restaurant GUID),
     # set when the venue's data source is connected.
     pos_venue_ref: Mapped[str | None] = mapped_column(sa.String(120), unique=True)
+    # R365 location GUID for this venue, set when the purchasing source is
+    # connected; invoice normalization maps mirrored AP invoices to venues
+    # through it.
+    r365_location_ref: Mapped[str | None] = mapped_column(sa.String(120), unique=True)
     is_active: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, default=True)
 
     def __repr__(self) -> str:

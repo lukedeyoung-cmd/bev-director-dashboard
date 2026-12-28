@@ -132,6 +132,31 @@ Toast data lands in the same schema the dashboard reads: `pos_items` (catalog) a
 > never ingests data from any venue outside Land & Sea Dept.; demo data is the
 > synthetic fixture set only.
 
+### Costing: R365 invoice normalization
+
+The raw R365 mirrors (`r365_*` tables) are normalized into the curated
+purchasing tables by `app/r365/normalize.py`:
+
+- Only AP-invoice headers (`type = "AP Invoice"`) and their item-bearing
+  Detail rows normalize; other transaction types and GL-only pairings
+  (freight, tax) stay mirror-only. Unit cost derives as `debit / quantity`
+  per invoice line.
+- An R365 location maps to a venue through `Venue.r365_location_ref` (the
+  R365 location GUID, set per venue like `pos_venue_ref`); a company maps to
+  `Vendor`, an R365 item to `Ingredient` (category bucketed onto the cost
+  vocabulary, invoiced unit becomes the base unit).
+- Identity is stable (`external_ref` = R365 GUIDs), so the job is idempotent:
+  re-running updates in place and replaces each invoice's lines. Mirror rows
+  that cannot form a complete invoice (unmapped location, missing vendor or
+  item) are skipped with a printed reason and heal on a later run.
+
+Operate it with:
+
+```bash
+# After any mirror sync (nightly_r365_sync.sh runs it automatically)
+flask --app wsgi:app r365-normalize-invoices
+```
+
 ### Operating the pipeline
 
 ```bash
