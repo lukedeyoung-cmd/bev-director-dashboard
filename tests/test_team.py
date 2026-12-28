@@ -12,9 +12,15 @@ from app.models import StaffMember, Venue
 
 
 def _venue(name: str = "Harborline Public House") -> Venue:
-    # Mint the id up front: the column default applies at INSERT, but staff
-    # rows reference venue.id before any flush.
-    return Venue(id=uuid.uuid4(), name=name, code=f"t-{uuid.uuid4().hex[:8]}")
+    # Mint the id up front (the column default applies at INSERT) and flush
+    # immediately: staff rows reference venue_id through a plain FK with no
+    # ORM relationship, so the unit of work has no dependency edge and would
+    # otherwise order the staff INSERT before the venue INSERT — which only
+    # Postgres (unlike sqlite) rejects.
+    venue = Venue(id=uuid.uuid4(), name=name, code=f"t-{uuid.uuid4().hex[:8]}")
+    db.session.add(venue)
+    db.session.flush()
+    return venue
 
 
 def _staff(venue: Venue, name: str, position: str, reports_to: StaffMember | None = None):
@@ -36,7 +42,6 @@ def _login(client, user):
 
 def test_tree_nests_three_levels(app):
     venue = _venue()
-    db.session.add(venue)
     manager = _staff(venue, "Jordan Blake", "Beverage Manager")
     lead = _staff(venue, "Riley Fox", "Bar Lead", reports_to=manager)
     _staff(venue, "Casey Quinn", "Bartender", reports_to=lead)
@@ -55,7 +60,6 @@ def test_tree_nests_three_levels(app):
 
 def test_member_reporting_to_nobody_renders_as_its_own_root(app):
     venue = _venue()
-    db.session.add(venue)
     _staff(venue, "Jordan Blake", "Beverage Manager")
     _staff(venue, "Sasha Lane", "Sommelier")  # no manager named yet
     db.session.commit()
@@ -68,7 +72,6 @@ def test_member_reporting_to_nobody_renders_as_its_own_root(app):
 
 def test_dangling_parent_reference_renders_as_root_not_error(app):
     venue = _venue()
-    db.session.add(venue)
     casey = _staff(venue, "Casey Quinn", "Bartender")
     # Seed at the column level: setting the relationship would pull the
     # placeholder manager into the session and flush it as an all-NULL row.
@@ -83,7 +86,6 @@ def test_dangling_parent_reference_renders_as_root_not_error(app):
 
 def test_reporting_cycle_renders_both_members_as_roots(app):
     venue = _venue()
-    db.session.add(venue)
     first = StaffMember(venue_id=venue.id, name="Avery Cole", position="Bar Lead")
     second = StaffMember(venue_id=venue.id, name="Morgan Vale", position="Bar Lead")
     db.session.add_all([first, second])
@@ -111,9 +113,7 @@ def test_reporting_cycle_renders_both_members_as_roots(app):
 def test_portfolio_trees_order_venues_by_name_and_skip_empty(app):
     zulu = _venue("Zulu Room")
     alpha = _venue("Alpha Bar")
-    quiet = _venue("Empty Lounge")
-    db.session.add_all([zulu, alpha, quiet])
-    db.session.flush()
+    _venue("Empty Lounge")
     _staff(zulu, "Jordan Blake", "Beverage Manager")
     _staff(alpha, "Riley Fox", "Bar Lead")
     db.session.commit()
@@ -130,8 +130,6 @@ def test_portfolio_trees_order_venues_by_name_and_skip_empty(app):
 def test_portfolio_view_renders_trees_per_venue(app, client, user):
     _login(client, user)
     venue = _venue("Harborline Public House")
-    db.session.add(venue)
-    db.session.flush()
     manager = _staff(venue, "Jordan Blake", "Beverage Manager")
     lead = _staff(venue, "Riley Fox", "Bar Lead", reports_to=manager)
     _staff(venue, "Casey Quinn", "Bartender", reports_to=lead)
@@ -149,7 +147,7 @@ def test_portfolio_view_renders_trees_per_venue(app, client, user):
 
 def test_portfolio_view_empty_state_names_pending(app, client, user):
     _login(client, user)
-    db.session.add(_venue("Harborline Public House"))
+    _venue("Harborline Public House")
     db.session.commit()
 
     response = client.get("/team")
@@ -163,8 +161,7 @@ def test_portfolio_view_empty_state_names_pending(app, client, user):
 def test_portfolio_view_lists_rosterless_venues_as_pending(app, client, user):
     _login(client, user)
     staffed = _venue("Alpha Bar")
-    quiet = _venue("Empty Lounge")
-    db.session.add_all([staffed, quiet])
+    _venue("Empty Lounge")
     db.session.flush()
     _staff(staffed, "Riley Fox", "Bar Lead")
     db.session.commit()
@@ -180,8 +177,6 @@ def test_portfolio_view_lists_rosterless_venues_as_pending(app, client, user):
 def test_venue_view_renders_tree_and_roster_count(app, client, user):
     _login(client, user)
     venue = _venue("Harborline Public House")
-    db.session.add(venue)
-    db.session.flush()
     manager = _staff(venue, "Jordan Blake", "Beverage Manager")
     lead = _staff(venue, "Riley Fox", "Bar Lead", reports_to=manager)
     _staff(venue, "Casey Quinn", "Bartender", reports_to=lead)
@@ -198,7 +193,6 @@ def test_venue_view_renders_tree_and_roster_count(app, client, user):
 def test_venue_view_empty_state_states_pending_from_luke(app, client, user):
     _login(client, user)
     venue = _venue("Harborline Public House")
-    db.session.add(venue)
     db.session.commit()
 
     response = client.get(f"/venues/{venue.id}/team")
@@ -229,7 +223,6 @@ def test_team_views_require_login(client, url):
 
 def test_staff_member_persists_reporting_chain(app):
     venue = _venue()
-    db.session.add(venue)
     manager = _staff(venue, "Jordan Blake", "Beverage Manager")
     lead = _staff(venue, "Riley Fox", "Bar Lead", reports_to=manager)
     db.session.commit()
