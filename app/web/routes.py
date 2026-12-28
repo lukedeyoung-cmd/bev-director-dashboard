@@ -4,12 +4,13 @@ import uuid
 from datetime import timedelta
 
 import sqlalchemy as sa
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 from flask_login import login_required
 
 from app.analytics import (
     category_mix,
     cost_summary,
+    covers_summary,
     daily_trend,
     discount_watch,
     item_movers,
@@ -82,13 +83,35 @@ def venue_detail(venue_id: uuid.UUID):
     )
 
 
+def _opentable_state(venue_ids: list[uuid.UUID], period) -> dict:
+    """Feature-flag state for the covers panel.
+
+    While the flag is off the panel does not render at all; once on, the
+    page must show either data or the explicit pending-credentials state —
+    never a silent blank. `period` is None when the scope has no sales
+    window at all, which leaves the panel in its pending state.
+    """
+    enabled = bool(current_app.config["OPENTABLE_ENABLED"])
+    summary = (
+        covers_summary(db.session, venue_ids, period)
+        if enabled and period is not None
+        else None
+    )
+    return {"enabled": enabled, "summary": summary}
+
+
 def _build_scope(
     venue_ids: list[uuid.UUID], days: int, *, range_links: list | None
 ) -> dict:
     """Assemble every dashboard section for one scope (group or single venue)."""
     window = resolve_window(db.session, venue_ids, days)
     if window is None:
-        return {"has_data": False, "days": days, "range_links": range_links}
+        return {
+            "has_data": False,
+            "days": days,
+            "range_links": range_links,
+            "opentable": _opentable_state(venue_ids, None),
+        }
 
     session = db.session
     summary = sales_summary(session, venue_ids, window.current)
@@ -126,4 +149,5 @@ def _build_scope(
         "discounts": discount_watch(session, venue_ids, window.current),
         "day_stats": day_stats,
         "week_stats": week_stats,
+        "opentable": _opentable_state(venue_ids, window.current),
     }

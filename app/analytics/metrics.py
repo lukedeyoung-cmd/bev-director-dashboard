@@ -19,6 +19,7 @@ from app.analytics.periods import Period, Window
 from app.models.catalog import Ingredient, PosItem
 from app.models.mapping import PosItemIngredientMap
 from app.models.purchasing import Invoice, InvoiceLine
+from app.models.reservations import DailyCovers
 from app.models.sales import DailySales
 from app.models.venue import Venue
 
@@ -527,6 +528,44 @@ class CostSummary:
         if self.actual_cost is None or self.theoretical_cost is None:
             return None
         return self.actual_cost - self.theoretical_cost
+
+
+@dataclass(frozen=True)
+class CoversSummary:
+    """Reservation covers for one scope and window, from the OpenTable feed."""
+
+    covers: int
+    reservations_count: int
+    venues_counted: int
+
+
+def covers_summary(
+    session: Session,
+    venue_ids: list[uuid.UUID],
+    period: Period,
+) -> CoversSummary | None:
+    """Reservation-cover totals for the period, or None when no feed data.
+
+    The None path is the feature-flag's visible face: until OpenTable is
+    live-verified and ingesting, the panel renders the explicit pending
+    state instead of numbers (same idiom as `cost_summary`).
+    """
+    scope = DailyCovers.venue_id.in_(venue_ids) if venue_ids else sa.false()
+    row = session.execute(
+        sa.select(
+            sa.func.coalesce(sa.func.sum(DailyCovers.covers), 0),
+            sa.func.coalesce(sa.func.sum(DailyCovers.reservations_count), 0),
+            sa.func.count(sa.distinct(DailyCovers.venue_id)),
+        ).where(scope, DailyCovers.business_date.between(period.start, period.end))
+    ).one()
+    covers, reservations, venues_counted = int(row[0]), int(row[1]), int(row[2])
+    if venues_counted == 0:
+        return None
+    return CoversSummary(
+        covers=covers,
+        reservations_count=reservations,
+        venues_counted=venues_counted,
+    )
 
 
 def cost_summary(

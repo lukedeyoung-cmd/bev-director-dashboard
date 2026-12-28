@@ -79,6 +79,36 @@
 </div>
 {% endmacro %}
 
+{% macro covers_panel(data) %}
+{% set ot = data.opentable %}
+{% if ot and ot.enabled %}
+<div class="card chart-card">
+  <div class="card-head">
+    <h2 class="card-title">Reservation covers</h2>
+    <span class="text-xs text-muted">OpenTable · {{ data.days }} days</span>
+  </div>
+  {% if ot.summary %}
+  <div class="kpi-grid">
+    <div class="card kpi">
+      <div class="kpi-label">Covers booked</div>
+      <div class="kpi-value">{{ ot.summary.covers }}</div>
+      <div class="kpi-sub">{{ ot.summary.reservations_count }} reservations · {{ ot.summary.venues_counted }} venue{{ 's' if ot.summary.venues_counted != 1 }}</div>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p><strong>OpenTable pending credentials.</strong></p>
+    <p class="text-muted">
+      The OpenTable connection has not been live-verified yet, so reservation
+      covers are not ingesting. This panel fills in once the credential scope
+      is confirmed and the nightly sync has run.
+    </p>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
 {% macro trend_card(data) %}
 <div class="card chart-card">
   <div class="card-head">

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import fmt_date, range_pills, kpi_cards, mix_card, trend_card, rankings_table, mover_list, discount_table, venue_tabs, day_week_cards %}
+{% from "_macros.html" import fmt_date, range_pills, kpi_cards, mix_card, trend_card, rankings_table, mover_list, discount_table, venue_tabs, day_week_cards, covers_panel %}
 {% block title %}Group overview{% endblock %}
 {% block content %}
 <div class="page-head dash-head">
@@ -12,6 +12,8 @@
   </div>
 </div>
 {{ venue_tabs(venues, None) }}
+
+{{ covers_panel(data) }}
 
 {% if not data.has_data %}
 <div class="card empty-state">

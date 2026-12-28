@@ -55,6 +55,37 @@ class Config:
     # against response size.
     R365_PAGE_SIZE = int(os.environ.get("R365_PAGE_SIZE", "1000"))
 
+    # --- OpenTable reservations (D7) -------------------------------------
+    # Partner API, OAuth2 client credentials (docs.opentable.com). The whole
+    # pipeline ships behind this flag until the credential scope is verified
+    # live; while disabled, the dashboard renders no covers section at all.
+    OPENTABLE_ENABLED = _env_flag("OPENTABLE_ENABLED", "false")
+    OPENTABLE_CLIENT_ID = os.environ.get("OPENTABLE_CLIENT_ID")
+    OPENTABLE_CLIENT_SECRET = os.environ.get("OPENTABLE_CLIENT_SECRET")
+    # Token host; sandbox environment is https://oauth-pp.opentable.com.
+    OPENTABLE_AUTH_BASE_URL = os.environ.get(
+        "OPENTABLE_AUTH_BASE_URL", "https://oauth.opentable.com"
+    )
+    # Sync API surface — unverified live; override as live verification finds.
+    OPENTABLE_API_BASE_URL = os.environ.get(
+        "OPENTABLE_API_BASE_URL",
+        "https://sync-api.prod.extranet.opentable.com/api/v1",
+    )
+    OPENTABLE_RESERVATIONS_PATH = os.environ.get(
+        "OPENTABLE_RESERVATIONS_PATH", "/restaurants/{rid}/reservations/updated"
+    )
+    OPENTABLE_REQUESTS_PER_SECOND = float(os.environ.get("OPENTABLE_REQUESTS_PER_SECOND", "2"))
+    OPENTABLE_TIMEOUT_SECONDS = float(os.environ.get("OPENTABLE_TIMEOUT_SECONDS", "30"))
+    OPENTABLE_PAGE_SIZE = int(os.environ.get("OPENTABLE_PAGE_SIZE", "500"))
+    # Venue code → OpenTable restaurant id, e.g. "diceys:123456,parsons:234567".
+    # The only place venue↔OpenTable identity is resolved; venues absent here
+    # are skipped (and reported) by the sync, never guessed.
+    OPENTABLE_VENUE_REFS = {
+        entry.strip().split(":", 1)[0].strip(): entry.strip().split(":", 1)[1].strip()
+        for entry in os.environ.get("OPENTABLE_VENUE_REFS", "").split(",")
+        if entry.strip() and ":" in entry
+    }
+
     # --- SendGrid digest email ---------------------------------------------
     # Daily 07:00 America/Chicago via scripts/morning_digest.sh (cron) or the
     # manual trigger POST /api/digest/send. The From address must be a verified
