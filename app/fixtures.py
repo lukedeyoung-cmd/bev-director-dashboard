@@ -23,6 +23,7 @@ from app.models.catalog import Ingredient, PosItem
 from app.models.mapping import PosItemIngredientMap
 from app.models.purchasing import Invoice, InvoiceLine, Vendor
 from app.models.sales import DailySales
+from app.models.team import StaffMember
 from app.models.venue import Venue
 
 MARKER = "fx-"
@@ -165,6 +166,7 @@ def _reset(session) -> None:
                 sa.delete(PosItemIngredientMap).where(PosItemIngredientMap.pos_item_id.in_(item_ids))
             )
         session.execute(sa.delete(PosItem).where(PosItem.venue_id.in_(venue_ids)))
+        session.execute(sa.delete(StaffMember).where(StaffMember.venue_id.in_(venue_ids)))
         session.execute(sa.delete(Venue).where(Venue.id.in_(venue_ids)))
     session.execute(sa.delete(Ingredient).where(sa.func.lower(Ingredient.external_ref).like("fx-%")))
     session.execute(sa.delete(Vendor).where(sa.func.lower(Vendor.external_ref).like("fx-%")))
@@ -182,7 +184,7 @@ def seed_fixtures(end_date: date | None = None, reset: bool = False) -> dict:
 
     end_date = end_date or (date.today() - timedelta(days=1))
     rng = random.Random(SEED)
-    counts = {"venues": 0, "items": 0, "sales_days": 0, "invoices": 0, "maps": 0}
+    counts = {"venues": 0, "items": 0, "sales_days": 0, "invoices": 0, "maps": 0, "staff": 0}
 
     ingredients: dict[str, Ingredient] = {}
     for name, category, base_unit, _unit_cost in INGREDIENTS:
@@ -315,6 +317,40 @@ def seed_fixtures(end_date: date | None = None, reset: bool = False) -> dict:
                 invoice.total = total
                 counts["invoices"] += 1
 
+        # Beverage roster: one 3-deep chain per venue (manager → bar lead →
+        # bartender) plus one unplaced member whose manager isn't named yet,
+        # so the org-tree views demonstrate both the deep chain and the
+        # render-as-root orphan case. Fictional names, like the venues above.
+        manager = StaffMember(
+            venue_id=venue.id,
+            name=f"{spec['name'].split(' ')[0]} Beverage Manager",
+            position="Beverage Manager",
+        )
+        bar_lead = StaffMember(
+            venue_id=venue.id,
+            name=f"{spec['name'].split(' ')[0]} Bar Lead",
+            position="Bar Lead",
+            reports_to=manager,
+        )
+        session.add_all(
+            [
+                manager,
+                bar_lead,
+                StaffMember(
+                    venue_id=venue.id,
+                    name=f"{spec['name'].split(' ')[0]} Bartender",
+                    position="Bartender",
+                    reports_to=bar_lead,
+                ),
+                StaffMember(
+                    venue_id=venue.id,
+                    name=f"{spec['name'].split(' ')[0]} Floor Sommelier",
+                    position="Sommelier",
+                ),
+            ]
+        )
+        counts["staff"] += 4
+
     session.commit()
     return counts
 
@@ -365,7 +401,7 @@ def seed_fixtures_command(reset: bool) -> None:
         f"FIXTURE DATA — synthetic, clearly marked ({MARKER} prefix), not real sales: "
         f"{counts['venues']} venues, {counts['items']} items, "
         f"{counts['sales_days']} venue-days of sales, {counts['maps']} pour maps, "
-        f"{counts['invoices']} invoices."
+        f"{counts['invoices']} invoices, {counts['staff']} staff."
     )
 
 

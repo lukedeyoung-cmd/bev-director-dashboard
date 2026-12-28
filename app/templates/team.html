@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Team{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Beverage team</h1>
+    <p class="text-muted">Reporting lines per venue · rosters pending from Luke</p>
+  </div>
+</div>
+
+<section class="section">
+  {% if trees %}
+  <div class="card-grid">
+    {% for tree in trees %}
+    <div class="card">
+      <h2 class="card-title"><a href="{{ url_for('team.venue_team', venue_id=tree.venue_id) }}">{{ tree.venue_name }}</a></h2>
+      <ul class="org-tree">
+        {% for node in tree.roots %}
+        {% include "_staff_node.html" %}
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </div>
+  {% if pending_venues %}
+  <p class="text-muted" style="margin-top: 12px;">
+    No roster yet for {{ pending_venues | map(attribute='name') | join(', ') }} —
+    <span class="badge badge-warning">pending from Luke</span>
+  </p>
+  {% endif %}
+  {% else %}
+  <div class="card">
+    <div class="empty-state">
+      <p><strong>No team data yet.</strong></p>
+      <p class="text-muted">The beverage roster and reporting lines for every venue are pending from Luke.
+      Once they land, each venue's hierarchy appears here with zero rework.</p>
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
