@@ -343,6 +343,27 @@ def register_cli(app) -> None:
             _echo_sync_result(result)
         click.echo("r365-sync-incremental complete.")
 
+    @app.cli.command("r365-normalize-invoices")
+    def r365_normalize_invoices() -> None:
+        """Normalize mirrored AP invoices into Vendor/Invoice/InvoiceLine.
+
+        Runs after the mirror syncs (see scripts/nightly_r365_sync.sh):
+        derives unit costs (debit / quantity), maps R365 locations to venues
+        via Venue.r365_location_ref, and skips transactions whose venue,
+        vendor, or item mirror rows are not yet in place — re-run heals.
+        """
+        from app.r365 import normalize_invoices
+
+        result = normalize_invoices(db.session)
+        click.echo(
+            f"Invoices created={result.invoices_created} updated={result.invoices_updated}, "
+            f"lines={result.lines_written}, "
+            f"vendors created={result.vendors_created} updated={result.vendors_updated}, "
+            f"ingredients created={result.ingredients_created} updated={result.ingredients_updated}"
+        )
+        for reason in result.skipped_transactions:
+            click.echo(f"  skipped: {reason}")
+
     # ------------------------------------------------------------------
     # OpenTable reservation covers (feature-gated)
     # ------------------------------------------------------------------
