@@ -15,6 +15,9 @@
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# The per-source scripts honor APP_DIR for their own cd; export it so the
+# default /opt path never wins.
+export APP_DIR
 LOG_DIR="${SYNC_LOG_DIR:-$APP_DIR/logs}"
 mkdir -p "$LOG_DIR"
 
@@ -27,7 +30,22 @@ if ! flock -n 9; then
 fi
 
 # R365 first so costs are fresh for the digest (see D1 of the OD-5 spec).
-"$APP_DIR/scripts/nightly_r365_sync.sh" >> "$LOG_DIR/nightly_r365_sync.log" 2>&1
-echo "$(date -Is) r365 sync ok"
-"$APP_DIR/scripts/nightly_toast_sync.sh" >> "$LOG_DIR/nightly_toast_sync.log" 2>&1
-echo "$(date -Is) toast sync ok"
+# Run both even if the first fails (a stale R365 credential must not starve
+# Toast sales ingest), but exit non-zero if either failed so alerting fires.
+r365_rc=0
+"$APP_DIR/scripts/nightly_r365_sync.sh" >> "$LOG_DIR/nightly_r365_sync.log" 2>&1 \
+    || r365_rc=$?
+if [ "$r365_rc" -eq 0 ]; then
+    echo "$(date -Is) r365 sync ok"
+else
+    echo "$(date -Is) r365 sync FAILED (rc=$r365_rc); continuing to Toast"
+fi
+toast_rc=0
+"$APP_DIR/scripts/nightly_toast_sync.sh" >> "$LOG_DIR/nightly_toast_sync.log" 2>&1 \
+    || toast_rc=$?
+if [ "$toast_rc" -eq 0 ]; then
+    echo "$(date -Is) toast sync ok"
+else
+    echo "$(date -Is) toast sync FAILED (rc=$toast_rc)"
+fi
+[ "$r365_rc" -eq 0 ] && [ "$toast_rc" -eq 0 ]
