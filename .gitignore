@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 venv/
 .env
+logs/
 instance/
 *.sqlite3
 *.sqlite
