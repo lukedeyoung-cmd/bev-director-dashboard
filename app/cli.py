@@ -343,6 +343,74 @@ def register_cli(app) -> None:
             _echo_sync_result(result)
         click.echo("r365-sync-incremental complete.")
 
+    # ------------------------------------------------------------------
+    # OpenTable reservation covers (feature-gated)
+    # ------------------------------------------------------------------
+    def _opentable_client(app):
+        from app.opentable.client import OpenTableClient
+
+        client_id = app.config.get("OPENTABLE_CLIENT_ID")
+        client_secret = app.config.get("OPENTABLE_CLIENT_SECRET")
+        if not client_id or not client_secret:
+            raise click.ClickException(
+                "OPENTABLE_CLIENT_ID / OPENTABLE_CLIENT_SECRET are required in the "
+                "environment (see .env.example)."
+            )
+        return OpenTableClient(
+            client_id=client_id,
+            client_secret=client_secret,
+            auth_base_url=app.config["OPENTABLE_AUTH_BASE_URL"],
+            api_base_url=app.config["OPENTABLE_API_BASE_URL"],
+            reservations_path=app.config["OPENTABLE_RESERVATIONS_PATH"],
+            requests_per_second=app.config["OPENTABLE_REQUESTS_PER_SECOND"],
+            timeout=app.config["OPENTABLE_TIMEOUT_SECONDS"],
+            page_size=app.config["OPENTABLE_PAGE_SIZE"],
+        )
+
+    @app.cli.command("opentable-sync-covers")
+    @click.option(
+        "--window-days",
+        default=7,
+        show_default=True,
+        help="lastModified window to re-pull (covers recent edits/cancellations).",
+    )
+    def opentable_sync_covers(window_days: int) -> None:
+        """Nightly job: covers-by-day for every configured venue.
+
+        Aggregates reservation party sizes into daily_covers per venue per
+        business date. Schedule via scripts/nightly_opentable_sync.sh, which
+        no-ops unless OPENTABLE_ENABLED is set.
+        """
+        from datetime import UTC, datetime, timedelta
+
+        from app.opentable.ingest import sync_all_venues
+
+        refs = app.config.get("OPENTABLE_VENUE_REFS") or {}
+        if not refs:
+            raise click.ClickException(
+                "OPENTABLE_VENUE_REFS is empty — configure venue-code:restaurant-id "
+                "pairs (see .env.example)."
+            )
+        end = datetime.now(UTC)
+        start = end - timedelta(days=window_days)
+        outcome = sync_all_venues(
+            db.session, _opentable_client(app), refs, start_utc=start, end_utc=end
+        )
+        for result in outcome.results:
+            click.echo(
+                f"  {result.venue_code}: reservations={result.rows_seen} "
+                f"(skipped {result.rows_skipped}), daily_covers rows={result.days_written}"
+            )
+        for code in outcome.skipped_venues:
+            click.echo(f"  {code}: skipped (no OpenTable ref or unknown venue code)")
+        for restaurant_id, error in outcome.failed_venues.items():
+            click.echo(f"  {restaurant_id}: FAILED: {error}", err=True)
+        if not outcome.ok:
+            raise click.ClickException(
+                f"{len(outcome.failed_venues)} venue(s) failed"
+            )
+        click.echo("opentable-sync-covers complete.")
+
     @app.cli.command("send-digest")
     @click.option(
         "--business-date",
