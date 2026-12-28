@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ summary.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ summary.title }}</h1>
+    <p class="text-muted">
+      Group-level requisition ·
+      <span class="badge {{ 'badge-warning' if summary.status == 'draft' else 'badge-success' }}">{{ summary.status }}</span>
+    </p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('requisition.index') }}">All requisitions</a>
+</div>
+
+<section class="section">
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">Lines</h2>
+      <span class="text-xs text-muted">unit costs captured at the latest invoiced price, any venue</span>
+    </div>
+    {% if summary.is_empty %}
+    <div class="empty-state">
+      <p><strong>This requisition has no lines.</strong></p>
+      <p class="text-muted">It was created without any priced product — drafts like this cannot be submitted until they carry at least one line.</p>
+    </div>
+    {% else %}
+    <table class="table">
+      <thead>
+        <tr><th>#</th><th>Product</th><th>Quantity</th><th>Unit cost</th><th>Line total</th></tr>
+      </thead>
+      <tbody>
+        {% for line in summary.lines %}
+        <tr>
+          <td>{{ line.line_number }}</td>
+          <td>{{ line.product_name }}</td>
+          <td>{{ line.quantity|qty }}{% if line.unit_of_measure %} <span class="text-xs text-muted">{{ line.unit_of_measure }}</span>{% endif %}</td>
+          <td>{{ line.unit_cost|money_cents }}</td>
+          <td>{{ line.line_total|money_cents }}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+          <td colspan="4"><strong>Total</strong></td>
+          <td><strong>{{ summary.total|money_cents }}</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    {% endif %}
+    {% if summary.note %}
+    <p class="text-muted">{{ summary.note }}</p>
+    {% endif %}
+  </div>
+
+  {% if summary.status == 'draft' and not summary.is_empty %}
+  <form method="post" action="{{ url_for('requisition.submit', requisition_id=requisition_id) }}" style="margin-top: 1rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary">Submit requisition</button>
+    <span class="text-xs text-muted">submitting locks it as a sent order for the buyer</span>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
