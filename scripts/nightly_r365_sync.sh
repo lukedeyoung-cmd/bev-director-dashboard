@@ -27,3 +27,6 @@ fi
 
 "$FLASK" --app wsgi:app r365-sync-incremental --since-days=3
 "$FLASK" --app wsgi:app r365-sync-reference
+# Normalize the fresh mirror into Vendor/Invoice/InvoiceLine (unit cost =
+# debit / quantity) so cost KPIs read today's purchasing data.
+"$FLASK" --app wsgi:app r365-normalize-invoices

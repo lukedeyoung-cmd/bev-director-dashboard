@@ -343,6 +343,41 @@ def register_cli(app) -> None:
             _echo_sync_result(result)
         click.echo("r365-sync-incremental complete.")
 
+    @app.cli.command("r365-normalize-invoices")
+    def r365_normalize_invoices() -> None:
+        """Normalize mirrored AP invoices into Vendor/Invoice/InvoiceLine.
+
+        Runs after the mirror syncs (see scripts/nightly_r365_sync.sh):
+        derives unit costs (debit / quantity), maps R365 locations to venues
+        via Venue.r365_location_ref, and skips transactions whose venue,
+        vendor, or item mirror rows are not yet in place — re-run heals.
+        """
+        from app.r365 import normalize_invoices
+
+        result = normalize_invoices(db.session)
+        click.echo(
+            f"Invoices created={result.invoices_created} updated={result.invoices_updated}, "
+            f"lines={result.lines_written}, "
+            f"vendors created={result.vendors_created} updated={result.vendors_updated}, "
+            f"ingredients created={result.ingredients_created} updated={result.ingredients_updated}"
+        )
+        for reason in result.skipped_transactions:
+            click.echo(f"  skipped: {reason}")
+
+    @app.cli.command("r365-sync-vendors")
+    def r365_sync_vendors() -> None:
+        """Sync the curated Vendor directory from the R365 Company mirror.
+
+        Upserts one Vendor per mirrored company by external_ref (the R365
+        company GUID). Contact and rep fields are Luke-supplied and are
+        never touched by this sync — the directory page flags them as
+        pending until he fills them in.
+        """
+        from app.r365 import sync_vendors_from_mirror
+
+        result = sync_vendors_from_mirror(db.session)
+        click.echo(f"Vendors created={result.created} updated={result.updated}")
+
     # ------------------------------------------------------------------
     # OpenTable reservation covers (feature-gated)
     # ------------------------------------------------------------------

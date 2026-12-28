@@ -17,8 +17,10 @@ from app.models.purchasing import (
     Vendor,
 )
 from app.models.recipe import Recipe, RecipeIngredient
+from app.models.requisition import Requisition, RequisitionLine
 from app.models.reservations import DailyCovers
 from app.models.sales import DailySales, DailyVenueTotals
+from app.models.team import StaffMember
 from app.models.user import User
 from app.models.venue import Venue
 
@@ -43,6 +45,9 @@ __all__ = [
     "R365Vendor",
     "Recipe",
     "RecipeIngredient",
+    "Requisition",
+    "RequisitionLine",
+    "StaffMember",
     "ToastItemMap",
     "User",
     "Vendor",

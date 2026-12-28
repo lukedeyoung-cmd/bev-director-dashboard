@@ -17,10 +17,13 @@ EXPECTED_TABLES = {
     "invoice_lines",
     "purchase_orders",
     "purchase_order_lines",
+    "requisitions",
+    "requisition_lines",
     "inventory_counts",
     "inventory_count_lines",
     "recipes",
     "recipe_ingredients",
+    "staff_members",
     "pos_item_ingredient_maps",
 }
 

@@ -1,0 +1,13 @@
+<li class="org-node">
+  <div class="org-person">
+    <strong>{{ node.name }}</strong>
+    <span class="text-muted">{{ node.position }}</span>
+  </div>
+  {% if node.children %}
+  <ul class="org-tree">
+    {% for node in node.children %}
+    {% include "_staff_node.html" %}
+    {% endfor %}
+  </ul>
+  {% endif %}
+</li>

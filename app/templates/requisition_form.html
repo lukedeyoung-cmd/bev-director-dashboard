@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}New requisition{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">New requisition</h1>
+    <p class="text-muted">Group-level draft · each line is priced at the product's latest invoiced unit cost when you save</p>
+  </div>
+</div>
+
+<section class="section">
+  {% if not catalog %}
+  <div class="card empty-state">
+    <p><strong>No purchasable products yet.</strong></p>
+    <p class="text-muted">The product list fills in once R365 items are ingested and normalized into ingredients.</p>
+  </div>
+  {% else %}
+  <form method="post" action="{{ url_for('requisition.create') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card">
+      <div class="card-head"><h2 class="card-title">Details</h2></div>
+      <div class="field">
+        <label class="field-label" for="title">Title</label>
+        <input class="input" type="text" id="title" name="title" maxlength="200" required placeholder="e.g. January spirits order">
+      </div>
+      <div class="field">
+        <label class="field-label" for="note">Note</label>
+        <input class="input" type="text" id="note" name="note" maxlength="500" placeholder="optional context for the buyer">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Lines</h2>
+        <span class="text-xs text-muted">prices shown are the latest invoiced unit cost across all venues</span>
+      </div>
+      <table class="table">
+        <thead>
+          <tr><th>Product</th><th>Quantity</th></tr>
+        </thead>
+        <tbody>
+          {% for slot in line_slots %}
+          <tr>
+            <td>
+              <select class="input" name="ingredient_{{ slot }}" aria-label="Product for line {{ slot }}">
+                <option value="">—</option>
+                {% for product in catalog %}
+                <option value="{{ product.ingredient_id }}">{{ product.name }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td>
+              <input class="input" type="number" name="quantity_{{ slot }}" min="0" step="any" aria-label="Quantity for line {{ slot }}">
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="text-xs text-muted">Pick a product and enter a quantity — the unit cost comes from the latest invoiced price below. Products without an invoiced price cannot be requisitioned yet.</p>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Create draft requisition</button>
+  </form>
+
+  <div class="card" style="margin-top: 1rem;">
+    <div class="card-head"><h2 class="card-title">Current prices</h2><span class="text-xs text-muted">latest invoiced unit cost, any venue</span></div>
+    <table class="table">
+      <thead>
+        <tr><th>Product</th><th>Category</th><th>Latest price</th><th>Last purchased</th></tr>
+      </thead>
+      <tbody>
+        {% for product in catalog %}
+        <tr>
+          <td>{{ product.name }}</td>
+          <td>{{ product.category or '—' }}</td>
+          <td>
+            {% if product.latest_unit_cost is not none %}
+              {{ product.latest_unit_cost|money_cents }} <span class="text-xs text-muted">/ {{ product.base_unit }}</span>
+            {% else %}
+              <span class="badge badge-warning">no price on record</span>
+            {% endif %}
+          </td>
+          <td>{{ product.last_purchased_on or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
