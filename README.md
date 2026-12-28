@@ -156,9 +156,16 @@ rollover, e.g. `15 6 * * *` America/Chicago (see
 
 ## Deployment notes
 
-- No infrastructure is provisioned yet; deployment comes later.
+- Hosted on the Obvious project sandbox: `start_hosted.sh` (repo root) ensures
+  Postgres, applies migrations, launches `scripts/scheduler.sh`, and runs
+  Gunicorn on port 8201; `/api/healthz` reports health.
+- Nightly syncs are scheduled by `scripts/scheduler.sh` (the sandbox has no
+  cron that survives pause/wake): R365 at 04:30 America/Chicago, then Toast at
+  06:15 — once per calendar day, firing on the next wake if a slot is missed.
+  On a traditional server, wire `scripts/nightly_sync.sh` into crontab
+  instead.
 - Serve with Gunicorn behind a TLS-terminating reverse proxy (nginx), mirroring
-  the org's other apps.
+  the org's other apps, if this moves to permanent infrastructure.
 - Run `alembic upgrade head` as part of release.
 - Keep this system's data, credentials, and hosting strictly separate from all
   Bar Cost / CocktailCost systems.

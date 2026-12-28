@@ -67,6 +67,9 @@ export SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32)
 
 ## Deploy
 
-Not deployed yet. Planned: Gunicorn behind nginx with TLS, mirroring the org's other
-apps; `alembic upgrade head` runs as part of release. Do not provision hosting until
-Luke asks.
+Hosted on the Obvious project sandbox via the registered hosted flow (port
+8201): `start_hosted.sh` (repo root) ensures Postgres, applies
+`alembic upgrade head`, launches `scripts/scheduler.sh`, then execs Gunicorn.
+Nightly R365 + Toast syncs run through `scripts/scheduler.sh` (R365 04:30 CT,
+Toast 06:15 CT; no cron in the sandbox). Sync credentials live in the app
+directory's gitignored `.env`, populated from Obvious secrets at deploy time.
