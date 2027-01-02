@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{ heading }} · {{ month_label }}</title>
+<style>
+  /* Pinned light theme: a printed report must never inherit the app's dark mode. */
+  body {
+    font-family: Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #171717; background: #ffffff; margin: 0;
+    font-size: 13px; line-height: 1.45;
+  }
+  .wrap { max-width: 800px; margin: 0 auto; padding: 36px 28px; }
+  h1 { font-size: 20px; letter-spacing: -0.01em; margin: 0; }
+  h2 { font-size: 14px; margin: 0 0 8px 0; }
+  .muted { color: #6b7280; }
+  .sub { color: #9ca3af; font-size: 11px; }
+  .section { margin-top: 26px; break-inside: avoid; }
+  .honesty { font-size: 10px; color: #9ca3af; margin-top: 4px; }
+  table.data { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.data th {
+    text-align: left; font-weight: 600; color: #6b7280;
+    border-bottom: 1px solid #e5e7eb; padding: 5px 8px;
+  }
+  table.data td { padding: 6px 8px; border-bottom: 1px solid #f4f4f5; }
+  table.data tr.total td { border-top: 2px solid #e5e7eb; font-weight: 600; }
+  .num { text-align: right; }
+  .kpi-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .kpi {
+    flex: 1 1 120px; border: 1px solid #e5e7eb; border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .kpi .label {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280;
+  }
+  .kpi .value { font-size: 19px; font-weight: 700; margin-top: 2px; }
+  .kpi .delta { font-size: 11px; }
+  .up { color: #15803d; } .down { color: #b91c1c; }
+  /* Pending state: an explicit named reason, never a silent blank. */
+  .empty-state {
+    border: 1px solid #e5e7eb; border-left: 3px solid #d97706; border-radius: 6px;
+    background: #fffbeb; color: #6b7280; padding: 10px 14px;
+  }
+  .freshness { margin-top: 10px; }
+  .footer {
+    margin-top: 32px; border-top: 1px solid #e5e7eb; padding-top: 10px;
+    font-size: 11px; color: #6b7280;
+  }
+  @media print {
+    @page { margin: 0.6in; }
+    .wrap { max-width: none; padding: 0; }
+    body { font-size: 12px; }
+    .section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  {# ---------- header ---------- #}
+  <h1>{{ heading }}</h1>
+  <div class="muted" style="margin-top: 2px;">
+    Monthly ownership report · {{ month_label }}
+  </div>
+  <div class="sub">
+    Generated {{ generated_at.strftime("%B %-d, %Y at %H:%M UTC") }}
+  </div>
+  <div class="freshness">
+    <span class="label" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280;">
+      Sales data through
+    </span>
+    {% for name, through in freshness %}
+      <div class="sub">
+        {{ name }}:
+        {% if through %}{{ through.strftime("%B %-d, %Y") }}{% else %}no data this month{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+  {# ---------- 1. sales overview ---------- #}
+  <div class="section">
+    <h2>1 · Sales overview</h2>
+    <div class="honesty">
+      {% if report.data_through %}Data through {{ report.data_through.strftime("%B %-d, %Y") }}{% else %}No data{% endif %}
+    </div>
+    {% if report.sales.present %}
+    {% set s = report.sales.data %}
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="label">Net sales</div>
+        <div class="value">{{ s.net_sales | money }}</div>
+        <div class="delta">
+          {% if s.prior_net_sales is not none %}
+            vs prior month
+            <span class="{{ 'up' if s.net_change >= 0 else 'down' }}">{{ s.net_change_pct | pct }}</span>
+          {% else %}vs prior month -{% endif %}
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="label">Gross sales</div>
+        <div class="value">{{ s.gross_sales | money }}</div>
+        <div class="delta muted">discounts {{ s.discount_rate | pct_plain }}</div>
+      </div>
+      {% if report.checks.present %}
+      {% set c = report.checks.data %}
+      <div class="kpi">
+        <div class="label">Checks</div>
+        <div class="value">{{ c.check_count | qty }}</div>
+        <div class="delta muted">
+          {% if c.prior_check_count %}prior month {{ c.prior_check_count | qty }}{% else %}-{% endif %}
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="label">Avg check</div>
+        <div class="value">{{ c.avg_check | money_cents }}</div>
+        <div class="delta muted">net per check</div>
+      </div>
+      {% else %}
+      <div class="kpi">
+        <div class="label">Checks</div>
+        <div class="value">-</div>
+        <div class="delta muted">no check totals synced</div>
+      </div>
+      {% endif %}
+      <div class="kpi">
+        <div class="label">Same month last year</div>
+        <div class="value">{{ report.prior_year_net | money }}</div>
+        <div class="delta muted">{% if report.prior_year_net is none %}no history yet{% else %}net sales{% endif %}</div>
+      </div>
+    </div>
+    {% if venue_rows %}
+    <table class="data" style="margin-top: 12px;">
+      <tr><th>Venue</th><th class="num">Net sales</th><th class="num">Share</th><th class="num">vs prior month</th><th class="num">Top bucket</th></tr>
+      {% for r in venue_rows %}
+      <tr>
+        <td>{{ r.name }} <span class="sub">{{ r.code }}</span></td>
+        <td class="num">{{ r.net_sales | money }}</td>
+        <td class="num">{{ r.share | pct_plain }}</td>
+        <td class="num">
+          {% if r.change_pct is not none %}<span class="{{ 'up' if r.change_pct >= 0 else 'down' }}">{{ r.change_pct | pct }}</span>{% else %}-{% endif %}
+        </td>
+        <td class="num">{{ r.top_bucket_label or "-" }}</td>
+      </tr>
+      {% endfor %}
+      <tr class="total"><td>Portfolio total</td><td class="num">{{ s.net_sales | money }}</td><td class="num">100.0%</td><td class="num">-</td><td class="num">-</td></tr>
+    </table>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">{{ report.sales.pending }}</div>
+    {% endif %}
+  </div>
+
+  {# ---------- 2. beverage category mix ---------- #}
+  <div class="section">
+    <h2>2 · Beverage category mix</h2>
+    <div class="honesty">
+      {% if report.data_through %}Data through {{ report.data_through.strftime("%B %-d, %Y") }}{% else %}No data{% endif %}
+    </div>
+    {% if report.mix.present %}
+    <table class="data">
+      <tr><th>Bucket</th><th class="num">Net sales</th><th class="num">Share</th></tr>
+      {% for slice_ in report.mix.data %}
+      <tr>
+        <td>{{ slice_.label }}</td>
+        <td class="num">{{ slice_.net_sales | money }}</td>
+        <td class="num">{{ slice_.share | pct_plain }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% if venue_mixes %}
+    <table class="data" style="margin-top: 12px;">
+      <tr><th>Venue</th><th class="num">Beer</th><th class="num">Wine</th><th class="num">Spirits</th><th class="num">NA</th><th class="num">Other</th></tr>
+      {% for name, slices in venue_mixes %}
+      {% set shares = {} %}
+      {% for slice_ in slices %}{% set _ = shares.update({slice_.bucket: slice_.share}) %}{% endfor %}
+      <tr>
+        <td>{{ name }}</td>
+        <td class="num">{{ shares.get('beer') | pct_plain }}</td>
+        <td class="num">{{ shares.get('wine') | pct_plain }}</td>
+        <td class="num">{{ shares.get('spirits') | pct_plain }}</td>
+        <td class="num">{{ shares.get('na') | pct_plain }}</td>
+        <td class="num">{{ shares.get('other') | pct_plain }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">{{ report.mix.pending }}</div>
+    {% endif %}
+    {% if report.movers_top.present %}
+    <table class="data" style="margin-top: 12px;">
+      <tr><th>Top movers</th><th>Venue</th><th class="num">Month</th><th class="num">Prior month</th><th class="num">Change</th></tr>
+      {% for m in report.movers_top.data %}
+      <tr>
+        <td>{{ m.item_name }}</td><td class="sub">{{ m.venue_code }}</td>
+        <td class="num">{{ m.current | money }}</td>
+        <td class="num">{{ m.prior | money }}</td>
+        <td class="num up">{{ m.delta | money_signed }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="empty-state">{{ report.movers_top.pending }}</div>
+    {% endif %}
+    {% if report.movers_bottom.present %}
+    <table class="data" style="margin-top: 8px;">
+      <tr><th>Losers</th><th>Venue</th><th class="num">Month</th><th class="num">Prior month</th><th class="num">Change</th></tr>
+      {% for m in report.movers_bottom.data %}
+      <tr>
+        <td>{{ m.item_name }}</td><td class="sub">{{ m.venue_code }}</td>
+        <td class="num">{{ m.current | money }}</td>
+        <td class="num">{{ m.prior | money }}</td>
+        <td class="num down">{{ m.delta | money_signed }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+  </div>
+
+  {# ---------- 3. beverage cost ---------- #}
+  <div class="section">
+    <h2>3 · Beverage cost</h2>
+    <div class="honesty">
+      {% if report.cost_through %}Invoice data through {{ report.cost_through.strftime("%B %-d, %Y") }}{% else %}No invoice data{% endif %}
+    </div>
+    {% if report.cost.present %}
+    {% set cost = report.cost.data %}
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="label">Beverage COGS%</div>
+        <div class="value">{{ cost.cogs_pct | pct_plain }}</div>
+        <div class="delta muted">actual cost / costed venues' net</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Pour cost</div>
+        <div class="value">{{ cost.pour_cost_pct | pct_plain }}</div>
+        <div class="delta muted">theoretical cost / costed venues' net</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Variance (A − T)</div>
+        <div class="value">{{ cost.variance_dollars | money_signed_cents }}</div>
+        <div class="delta muted">{{ cost.actual_cost | money }} actual · {{ cost.theoretical_cost | money }} theoretical</div>
+      </div>
+    </div>
+    {% if cost.partial_coverage %}
+    <div class="sub" style="margin-top: 6px;">
+      Invoice data covers {{ cost.costed_venues }} of {{ cost.scope_venues }} venues this month;
+      percentages use only the costed venues' sales, so they describe those venues — not the group.
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">{{ report.cost.pending }}</div>
+    {% endif %}
+  </div>
+
+  {# ---------- 4. purchasing notes ---------- #}
+  <div class="section">
+    <h2>4 · Purchasing notes</h2>
+    <div class="honesty">
+      {% if report.cost_through %}Invoice data through {{ report.cost_through.strftime("%B %-d, %Y") }}{% else %}No invoice data{% endif %}
+    </div>
+    {% if report.purchasing.present %}
+    {% set p = report.purchasing.data %}
+    <p class="muted" style="margin: 4px 0 8px 0;">
+      {{ p.invoice_count }} invoice{{ 's' if p.invoice_count != 1 }} totaling {{ p.total_spend | money }} this month.
+    </p>
+    <table class="data">
+      <tr><th>Vendor</th><th class="num">Invoices</th><th class="num">Spend</th></tr>
+      {% for v in p.vendors %}
+      <tr><td>{{ v.vendor_name }}</td><td class="num">{{ v.invoice_count }}</td><td class="num">{{ v.total | money }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="empty-state">{{ report.purchasing.pending }}</div>
+    {% endif %}
+  </div>
+
+  {# ---------- 5. insights & watch items ---------- #}
+  <div class="section">
+    <h2>5 · Insights &amp; watch items</h2>
+    <div class="honesty">
+      {% if report.data_through %}Data through {{ report.data_through.strftime("%B %-d, %Y") }}{% else %}No data{% endif %}
+    </div>
+    {% if report.discounts.present %}
+    <table class="data">
+      <tr><th>Discount &amp; comp watch</th><th>Venue</th><th class="num">Gross</th><th class="num">Discounts</th><th class="num">Rate</th></tr>
+      {% for d in report.discounts.data %}
+      <tr>
+        <td>{{ d.item_name }}</td><td class="sub">{{ d.venue_code }}</td>
+        <td class="num">{{ d.gross_sales | money }}</td>
+        <td class="num">{{ d.discount_total | money }}</td>
+        <td class="num">{{ d.rate | pct_plain }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <div class="sub" style="margin-top: 4px;">
+      Comps and voids surface as discount totals at the daily grain; item-level reasons arrive with order-grain Toast data.
+    </div>
+    {% else %}
+    <div class="empty-state">{{ report.discounts.pending }}</div>
+    {% endif %}
+  </div>
+
+  {# ---------- 6. data honesty footer ---------- #}
+  <div class="footer">
+    <strong>Data honesty</strong> ·
+    Sales sections: data through
+    {% if report.data_through %}{{ report.data_through.strftime("%B %-d, %Y") }}{% else %}none{% endif %} ·
+    Cost and purchasing: invoice data through
+    {% if report.cost_through %}{{ report.cost_through.strftime("%B %-d, %Y") }}{% else %}none{% endif %}.
+    All numbers come from the same analytics the dashboard shows for this month.
+    Generated {{ generated_at.strftime("%B %-d, %Y at %H:%M UTC") }}.
+  </div>
+
+</div>
+</body>
+</html>

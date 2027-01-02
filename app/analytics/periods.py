@@ -6,6 +6,7 @@ up (and with fixture data). Every scope (group or single venue) resolves its
 own anchor from `daily_sales`.
 """
 
+import calendar
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -70,3 +71,62 @@ def last_full_week(anchor: date) -> Period:
     """
     week_end = anchor - timedelta(days=(anchor.weekday() + 1) % 7)
     return Period(start=week_end - timedelta(days=6), end=week_end)
+
+
+
+@dataclass(frozen=True)
+class MonthAvailability:
+    """A calendar month that has DailySales rows, with its footprint.
+
+    Drives the reports page month picker and the per-venue download
+    buttons: `venues` counts the distinct venues with sales rows that
+    month, so a month where only one venue synced still shows honestly.
+    """
+
+    year: int
+    month: int
+    venues: int
+    rows: int
+
+    @property
+    def period(self) -> "Period":
+        return month_period(self.year, self.month)
+
+    @property
+    def label(self) -> str:
+        return f"{calendar.month_name[self.month]} {self.year}"
+
+
+def month_period(year: int, month: int) -> Period:
+    """The inclusive Period spanning calendar month `year`-`month`.
+
+    Calendar-anchored on purpose: ownership reports are about a named
+    month, not the newest business date, so this never reuses
+    `resolve_window`'s data-driven anchor.
+    """
+    last_day = calendar.monthrange(year, month)[1]
+    return Period(start=date(year, month, 1), end=date(year, month, last_day))
+
+
+def available_months(session: Session) -> list[MonthAvailability]:
+    """Months with DailySales rows, ascending, with per-month venue counts.
+
+    Uses `extract` (not `date_trunc`) so the same query runs on Postgres
+    and the sqlite test database.
+    """
+    year_part = sa.extract("year", DailySales.business_date)
+    month_part = sa.extract("month", DailySales.business_date)
+    rows = session.execute(
+        sa.select(
+            year_part,
+            month_part,
+            sa.func.count(sa.distinct(DailySales.venue_id)),
+            sa.func.count(),
+        )
+        .group_by(year_part, month_part)
+        .order_by(year_part, month_part)
+    ).all()
+    return [
+        MonthAvailability(year=int(y), month=int(m), venues=int(venues), rows=int(n))
+        for y, m, venues, n in rows
+    ]
