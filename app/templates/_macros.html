@@ -279,3 +279,15 @@
 {% endif %}
 {% endmacro %}
 
+
+{% macro month_pills(months, selected) %}
+{% if months %}
+<div class="range-pills" aria-label="Report month">
+  {% for m in months %}
+  <a class="pill{{ ' is-active' if selected and m.year == selected[0] and m.month == selected[1] }}"
+     href="{{ url_for('reports.index', year=m.year, month=m.month) }}">{{ m.label }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endmacro %}
+

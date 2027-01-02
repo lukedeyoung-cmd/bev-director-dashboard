@@ -23,7 +23,16 @@ from app.analytics.metrics import (
     sales_summary,
     venue_rankings,
 )
-from app.analytics.periods import Period, Window, last_full_week, resolve_window
+from app.analytics.monthly import Section, monthly_report
+from app.analytics.periods import (
+    MonthAvailability,
+    Period,
+    Window,
+    available_months,
+    last_full_week,
+    month_period,
+    resolve_window,
+)
 
 __all__ = [
     "BEVERAGE_CATEGORIES",
@@ -32,13 +41,16 @@ __all__ = [
     "CostSummary",
     "CoversSummary",
     "DiscountRow",
+    "MonthAvailability",
     "Mover",
     "Period",
     "PeriodStats",
     "SalesSummary",
+    "Section",
     "TrendPoint",
     "VenueRank",
     "Window",
+    "available_months",
     "category_bucket",
     "category_mix",
     "cost_summary",
@@ -47,6 +59,8 @@ __all__ = [
     "discount_watch",
     "item_movers",
     "last_full_week",
+    "month_period",
+    "monthly_report",
     "period_stats",
     "resolve_window",
     "sales_summary",
