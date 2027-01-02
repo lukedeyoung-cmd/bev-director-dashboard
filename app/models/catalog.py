@@ -44,7 +44,7 @@ class Ingredient(TimestampMixin, db.Model):
     name: Mapped[str] = mapped_column(sa.String(200), nullable=False, index=True)
     # spirit, wine, beer, NA, produce, dry_good, ...
     category: Mapped[str | None] = mapped_column(sa.String(40))
-    base_unit: Mapped[str] = mapped_column(sa.String(24), nullable=False, default="each")
+    base_unit: Mapped[str] = mapped_column(sa.String(80), nullable=False, default="each")
     # Identifier in the purchasing system (e.g. R365 item), set when connected.
     external_ref: Mapped[str | None] = mapped_column(sa.String(64), unique=True)
     is_active: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, default=True)

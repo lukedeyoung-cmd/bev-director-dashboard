@@ -76,7 +76,7 @@ class InvoiceLine(db.Model):
     # Quantity and cost in the invoiced unit; unit_of_measure may differ from
     # the ingredient's base_unit (e.g. a case invoiced vs bottles stocked).
     quantity: Mapped[Decimal] = mapped_column(sa.Numeric(14, 4), nullable=False)
-    unit_of_measure: Mapped[str | None] = mapped_column(sa.String(24))
+    unit_of_measure: Mapped[str | None] = mapped_column(sa.String(80))
     unit_cost: Mapped[Decimal] = mapped_column(sa.Numeric(14, 4), nullable=False)
     line_total: Mapped[Decimal] = mapped_column(sa.Numeric(14, 2), nullable=False)
 
