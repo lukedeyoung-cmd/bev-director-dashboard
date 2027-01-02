@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_ordering_macros.html" import lane_badge %}
+{% block title %}{{ venue.name }} ordering{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ venue.name }} ordering</h1>
+    <p class="text-muted">Your lane, your budget, and what's left this week · {{ status.week.start.strftime("%b %-d") }} – {{ status.week.end.strftime("%b %-d, %Y") }}</p>
+  </div>
+</div>
+
+{% if status.lane %}
+<div class="lane-banner lane-banner-{{ status.lane }}">
+  <span class="lane-banner-label">Ordering status: {{ lane_badge(status.lane) }}</span>
+  <p class="lane-guidance">{{ lane_guidance[status.lane] }}</p>
+</div>
+{% endif %}
+
+<section class="section">
+  <div class="card">
+    <h2 class="section-title">This week's budget</h2>
+    {% if status.budget is none %}
+    <div class="empty-state">
+      <p><strong>No budget set yet for {{ venue.name }}.</strong></p>
+      <p class="text-muted">Luke sets the weekly beverage budget and the ordering lane on the
+      Ordering control page — check back before placing orders.</p>
+    </div>
+    {% else %}
+    <div class="budget-nums">
+      <span>Budget <strong>{{ status.budget|money }}</strong></span>
+      <span>Spent <strong>{{ status.spent|money_cents }}</strong></span>
+      <span>Remaining <strong class="{{ 'over-budget' if status.remaining is not none and status.remaining < 0 }}">{{ status.remaining|money_cents }}</strong></span>
+    </div>
+    {% if status.spent is none %}
+    <p class="text-muted"><span class="badge badge-warning">pending</span> No beverage invoices recorded this week yet —
+    spend shows here as R365 invoices land.</p>
+    {% else %}
+    <div class="budget-bar" role="img" aria-label="Spent {{ status.spent|money_cents }} of {{ status.budget|money }}">
+      {% set ratio = spent_ratio(status.spent, status.budget) %}
+      <div class="budget-fill {{ 'budget-fill-over' if ratio and ratio > 1 }}" style="width: {{ [ratio or 0, 1]|min * 100 }}%"></div>
+    </div>
+    {% if status.remaining is not none and status.remaining < 0 %}
+    <p class="over-budget-line">Over budget — remaining shows the negative number honestly; the lane above
+    governs what you may still order.</p>
+    {% endif %}
+    {% endif %}
+    <p class="text-muted freshness">
+      {% if freshness %}Purchasing data through the last R365 sync: {{ freshness.strftime("%b %-d, %Y %H:%M UTC") }}{% else %}<span class="badge badge-warning">no sync on record</span> R365 has not synced yet — these numbers will be blank until it does.{% endif %}
+    </p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="card">
+    <h2 class="section-title">Recent lane changes</h2>
+    {% if changes %}
+    <table class="table">
+      <thead>
+        <tr><th>When</th><th>Change</th><th>By</th><th>Note</th></tr>
+      </thead>
+      <tbody>
+        {% for change in changes %}
+        <tr>
+          <td>{{ change.changed_at.strftime("%Y-%m-%d %H:%M") }}</td>
+          <td>{{ change.old_lane }} → {{ change.new_lane }}</td>
+          <td>{{ changer_names.get(change.changed_by_user_id, "—") }}</td>
+          <td>{{ change.note or "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <p><strong>No lane changes recorded.</strong></p>
+      <p class="text-muted">If the ground shifts under you mid-week, the change shows here with a note.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

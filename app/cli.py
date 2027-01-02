@@ -9,6 +9,7 @@ from werkzeug.security import generate_password_hash
 from app.extensions import db
 from app.mapping import DEFAULT_MIN_CONFIDENCE
 from app.models.user import User
+from app.models.venue import Venue
 
 
 def _parse_date(value: str, option_name: str) -> dt.date:
@@ -80,6 +81,52 @@ def register_cli(app) -> None:
         db.session.add(user)
         db.session.commit()
         click.echo(f"Created admin user {normalized}")
+
+    @app.cli.command("create-user")
+    @click.option("--email", required=True, help="Login email for the new user.")
+    @click.option("--name", required=True, help="Display name.")
+    @click.option(
+        "--role",
+        type=click.Choice(User.ROLES),
+        default="viewer",
+        show_default=True,
+        help="Account role — bar_manager requires --venue.",
+    )
+    @click.option(
+        "--venue",
+        "venue_code",
+        default=None,
+        help="Venue code to bind a bar_manager to (required for role bar_manager).",
+    )
+    @click.password_option(help="Password (prompted interactively if omitted).")
+    def create_user(
+        email: str, name: str, role: str, venue_code: str | None, password: str
+    ) -> None:
+        """Create an account; bar_manager accounts are bound to one venue.
+
+        There is no user-management UI — this is how Luke grants a bar
+        manager access to their venue's ordering page after deploy.
+        """
+        normalized = email.strip().lower()
+        existing = db.session.scalar(sa.select(User).where(User.email == normalized))
+        if existing is not None:
+            raise click.ClickException(f"A user with email {normalized} already exists.")
+
+        venue_id = None
+        if role == "bar_manager":
+            if not venue_code:
+                raise click.BadOptionUsage("--venue", "role bar_manager requires --venue.")
+            venue = db.session.scalar(sa.select(Venue).where(Venue.code == venue_code))
+            if venue is None:
+                raise click.BadOptionUsage("--venue", f"No venue with code {venue_code!r}.")
+            venue_id = venue.id
+
+        user = User(email=normalized, name=name.strip(), role=role, venue_id=venue_id)
+        user.password_hash = generate_password_hash(password)
+        db.session.add(user)
+        db.session.commit()
+        scope = f", bound to venue {venue_code}" if venue_id else ""
+        click.echo(f"Created {role} user {normalized}{scope}")
 
     # ------------------------------------------------------------------
     # Toast ingestion

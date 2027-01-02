@@ -1,0 +1,3 @@
+{% macro lane_badge(lane) -%}
+<span class="badge {{ {'green': 'badge-success', 'yellow': 'badge-warning', 'red': 'badge-error'}[lane] }}">{{ lane }}</span>
+{%- endmacro %}

@@ -86,3 +86,8 @@ def register_filters(app) -> None:
         "qty": qty,
     }.items():
         app.add_template_filter(fn, name)
+    # Template-callable helpers that return numbers for layout math (the
+    # budget-vs-spend bar), not formatted strings.
+    from app.analytics.budget import spent_ratio
+
+    app.add_template_global(spent_ratio, "spent_ratio")
