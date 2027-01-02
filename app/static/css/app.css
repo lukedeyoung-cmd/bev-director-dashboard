@@ -544,3 +544,111 @@
 .insight-message {
   font-size: 13px;
 }
+
+/* =============================================================================
+   ORDERING CONTROL (OD-6): lane banner, budget-vs-spend bar, settings grid
+   ============================================================================= */
+
+.ordering-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-4);
+}
+
+.ordering-card {
+  padding: var(--space-4) var(--space-5);
+}
+
+.ordering-nums {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.ordering-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ordering-form .btn {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}
+
+.ordering-links {
+  margin-top: var(--space-3);
+  font-size: 13px;
+}
+
+.ordering-confirm {
+  padding: var(--space-6);
+}
+
+.lane-banner {
+  padding: var(--space-4) var(--space-5);
+  border-left: 4px solid var(--border-subtle);
+  border-radius: 4px;
+  margin-bottom: var(--space-4);
+}
+
+.lane-banner-green {
+  border-left-color: var(--green-600);
+  background: rgba(22, 163, 74, 0.07);
+}
+
+.lane-banner-yellow {
+  border-left-color: var(--warning, #f97316);
+  background: rgba(249, 115, 22, 0.07);
+}
+
+.lane-banner-red {
+  border-left-color: var(--red-600);
+  background: rgba(220, 38, 38, 0.08);
+}
+
+.lane-banner-label {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.lane-guidance {
+  margin: var(--space-1) 0 0;
+  font-size: 14px;
+}
+
+.budget-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  font-size: 14px;
+  margin-bottom: var(--space-3);
+}
+
+.over-budget { color: var(--red-600); }
+
+.over-budget-line {
+  color: var(--red-600);
+  font-size: 13px;
+}
+
+.budget-bar {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--border-subtle, rgba(128, 128, 128, 0.2));
+  overflow: hidden;
+}
+
+.budget-fill {
+  height: 100%;
+  background: var(--blue-600);
+}
+
+.budget-fill-over {
+  background: var(--red-600);
+}
+
+.freshness {
+  margin-top: var(--space-3);
+  font-size: 13px;
+}

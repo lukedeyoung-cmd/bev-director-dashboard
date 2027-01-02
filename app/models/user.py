@@ -15,7 +15,7 @@ from app.models.base import TimestampMixin
 class User(TimestampMixin, db.Model, UserMixin):
     __tablename__ = "users"
 
-    ROLES = ("admin", "leadership", "viewer")
+    ROLES = ("admin", "leadership", "viewer", "bar_manager")
 
     id: Mapped[uuid.UUID] = mapped_column(sa.Uuid, primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(sa.String(255), unique=True, nullable=False, index=True)
@@ -27,6 +27,11 @@ class User(TimestampMixin, db.Model, UserMixin):
         default="viewer",
     )
     active: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, default=True)
+    # A bar_manager is bound to the one venue whose ordering page they may
+    # see; admin/leadership ignore it and everyone else is unaffected.
+    venue_id: Mapped[uuid.UUID | None] = mapped_column(
+        sa.Uuid, sa.ForeignKey("venues.id", ondelete="set null")
+    )
     last_login_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
 
     def __repr__(self) -> str:

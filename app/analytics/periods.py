@@ -130,3 +130,13 @@ def available_months(session: Session) -> list[MonthAvailability]:
         MonthAvailability(year=int(y), month=int(m), venues=int(venues), rows=int(n))
         for y, m, venues, n in rows
     ]
+def current_week(anchor: date) -> Period:
+    """The Mon–Sun calendar week containing `anchor`, today included.
+
+    A weekly budget is a planning construct, so unlike `resolve_window`'s
+    data-anchored windows it moves with the calendar, never with sync
+    coverage (OD-6 decision 2) — spend-to-date is whatever has invoiced so
+    far inside this fixed window.
+    """
+    start = anchor - timedelta(days=anchor.weekday())
+    return Period(start=start, end=start + timedelta(days=6))

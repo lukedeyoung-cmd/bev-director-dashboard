@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_ordering_macros.html" import lane_badge %}
+{% block title %}Confirm lane change{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Confirm lane change</h1>
+    <p class="text-muted">{{ venue.name }} · {{ settings_lane }} → {{ lane_badge(target_lane) }}</p>
+  </div>
+</div>
+
+<section class="section">
+  <div class="card ordering-confirm">
+    <p><strong>This move involves the red lane</strong> — {% if target_lane == 'red' %}a freeze stops {{ venue.name }}'s normal ordering{% else %}you are lifting a freeze on {{ venue.name }}'s ordering{% endif %}.
+    Red is the emergency state; the steady state is green or yellow.</p>
+    <p class="lane-guidance">The venue will show: “{{ lane_guidance[target_lane] }}”</p>
+    <form method="post" action="{{ url_for('ordering.update_venue', venue_id=venue.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="budget" value="{{ budget }}">
+      <input type="hidden" name="lane" value="{{ target_lane }}">
+      <input type="hidden" name="note" value="{{ note or '' }}">
+      <input type="hidden" name="confirmed" value="1">
+      <button type="submit" class="btn btn-primary">Confirm the lane change</button>
+      <a class="btn btn-ghost" href="{{ url_for('ordering.settings') }}">Cancel</a>
+    </form>
+  </div>
+</section>
+{% endblock %}
