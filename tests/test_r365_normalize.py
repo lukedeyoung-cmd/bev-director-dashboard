@@ -110,6 +110,38 @@ def test_normalize_from_recorded_payloads(app, diceys):
         assert line.unit_of_measure == "case"
 
 
+def test_normalize_handles_long_unit_of_measure(app, diceys):
+    """Real R365 UOM strings exceed the old VARCHAR(24) columns — the observed
+    production failure was 'case - 24/bottle (12 oz-fl)' (28 chars)."""
+    long_uom = "case - 24/bottle (12 oz-fl)"  # 28 chars, seen live Jan 2027
+    assert len(long_uom) > 24
+
+    with app.app_context():
+        _mirror(db.session)
+        detail = (
+            db.session.query(R365TransactionDetail)
+            .filter_by(
+                transaction_id=uuid.UUID(TXN_ID),
+                transaction_detail_id=uuid.UUID(
+                    item_detail()["transactionDetailId"]
+                ),
+            )
+            .one()
+        )
+        detail.unit_of_measure_name = long_uom
+        db.session.commit()
+
+        result = normalize_invoices(db.session)
+
+        assert result.invoices_created == 1
+        assert result.lines_written == 1
+        ingredient = db.session.query(Ingredient).one()
+        assert len(ingredient.base_unit) > 24
+        (line,) = db.session.query(Invoice).one().lines
+        assert len(line.unit_of_measure) > 24
+        assert line.unit_of_measure == ingredient.base_unit
+
+
 def test_normalize_is_idempotent(app, diceys):
     with app.app_context():
         _mirror(db.session)
